@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control del Hotel</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1d2733;--mut:#6b7785;--line:#e2e7ec;--pri:#0f6b6b;--pri2:#0b5252;--ok:#1f8a4c;--bad:#c0392b;--warn:#d98a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--pri);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+nav{display:flex;gap:4px;flex-wrap:wrap;background:var(--pri2);padding:6px 10px;position:sticky;top:0;z-index:5}
+nav button{background:transparent;color:#cfe;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button.on{background:#fff;color:var(--pri);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi small{color:var(--mut);display:block;margin-bottom:4px}
+.kpi b{font-size:22px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+button.btn,.btn{background:var(--pri);color:#fff;border:0;border-radius:7px;padding:8px 14px;cursor:pointer;font-size:14px}
+button.btn.sec{background:#e8eef2;color:var(--ink)}
+button.btn.dan{background:var(--bad)}
+button.btn.sm{padding:4px 9px;font-size:12px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar .sp{flex:1}
+input,select,textarea{font:inherit;padding:8px;border:1px solid #cdd5dc;border-radius:6px;width:100%;background:#fff}
+.bar input,.bar select{width:auto}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+td.r,th.r{text-align:right}
+.tw{overflow-x:auto}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#e8eef2}
+.s-Pendiente{background:#fff1cf;color:#8a5a00}.s-Confirmada{background:#d8ecff;color:#0b4f8a}
+.s-Enc{background:#d6f3df;color:#17653a}.s-Finalizada{background:#e5e8eb;color:#555}.s-Cancelada{background:#fadbd8;color:#922}
+.empty{color:var(--mut);padding:14px;text-align:center}
+dialog{border:0;border-radius:12px;padding:0;width:min(520px,94vw);box-shadow:0 10px 40px #0005}
+dialog form{padding:18px}
+dialog h3{margin:0 0 12px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.tl{border-collapse:separate;border-spacing:0;font-size:12px;min-width:700px}
+.tl th,.tl td{padding:0;border:1px solid var(--line);text-align:center;height:34px;min-width:30px}
+.tl th.rn,.tl td.rn{position:sticky;left:0;background:#fff;min-width:110px;text-align:left;padding:0 8px;z-index:2;font-weight:600}
+.tl td.c{cursor:pointer;overflow:hidden;white-space:nowrap;max-width:30px}
+.tl td.c:hover{background:#eef6f6}
+.tl td.t{background:#fff8dc}
+.b-Pendiente{background:#ffd98a}.b-Confirmada{background:#8cc4f5}.b-Enc{background:#7fd29c}.b-Finalizada{background:#cfd5da}
+.bt{position:relative;display:block;font-size:11px;padding-left:2px;text-align:left;overflow:visible;z-index:1;color:#123}
+.leg span{display:inline-block;margin-right:12px;font-size:12px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.cat{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.cat .n{width:150px}.cat .v{flex:1;background:#eef2f5;border-radius:4px;height:14px}.cat .v div{height:100%;border-radius:4px;background:var(--pri)}
+.warn{background:#fff4d6;border:1px solid #f0d48a;padding:10px;border-radius:8px;margin-bottom:12px;font-size:14px}
+@media(max-width:600px){.row2{grid-template-columns:1fr}.cat .n{width:100px}}
+</style>
+</head>
+<body>
+<header><h1 id="title">🏨 Control del Hotel</h1><span id="today" style="font-size:13px;opacity:.9"></span></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+
+<script>
+const KEY='hotel_control_v1';
+const CH=['Llamada','WhatsApp','Booking','Presencial','Otro'];
+const ST=['Pendiente','Confirmada','En casa','Finalizada','Cancelada'];
+const stc=s=>s==='En casa'?'Enc':s;
+const CAT_IN=['Hospedaje','Restaurante / desayunos','Servicios extra','Otro'];
+const CAT_EX=['Servicios públicos','Nómina','Insumos y aseo','Lavandería','Mantenimiento','Comisiones','Impuestos','Mercadeo','Otro'];
+const PAY=['Efectivo','Transferencia','Tarjeta','Billetera digital','Otro'];
+const TABS=[['resumen','Resumen'],['agenda','Agenda'],['reservas','Reservas'],['ingresos','Ingresos'],['gastos','Gastos'],['ajustes','Ajustes y respaldo']];
+
+let db=load();
+let ui={tab:'resumen',month:iso(new Date()).slice(0,7),q:'',st:'activas'};
+
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.rooms)return d}catch(e){}
+  return {settings:{hotel:'Mi Hotel',currency:'COP',country:'57',lastBackup:null},
+    rooms:[1,2,3,4].map(n=>({id:uid(),name:'Habitación '+n})),reservations:[],incomes:[],expenses:[]};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('No se pudo guardar. Revisa el espacio del navegador y haz un respaldo.')}}
+function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4)}
+function p2(n){return String(n).padStart(2,'0')}
+function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function pd(s){return new Date(s+'T00:00:00')}
+function addDays(s,n){const d=pd(s);d.setDate(d.getDate()+n);return iso(d)}
+function nights(a,b){return Math.round((pd(b)-pd(a))/864e5)}
+const TODAY=()=>iso(new Date());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function money(n){try{return new Intl.NumberFormat('es-CO',{style:'currency',currency:db.settings.currency||'COP',maximumFractionDigits:0}).format(n||0)}catch(e){return (n||0).toLocaleString()}}
+function fdate(s){if(!s)return'';return pd(s).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'})}
+function monthLabel(m){const [y,mo]=m.split('-');return new Date(y,mo-1,1).toLocaleDateString('es-CO',{month:'long',year:'numeric'})}
+function shiftMonth(m,n){const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+n,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)}
+const roomName=id=>(db.rooms.find(r=>r.id===id)||{name:'(sin habitación)'}).name;
+const paid=r=>db.incomes.filter(i=>i.resId===r.id).reduce((a,i)=>a+i.amount,0);
+const active=r=>r.status!=='Cancelada';
+function waLink(phone){let d=String(phone||'').replace(/\D/g,'');if(!d)return'';if(d.length===10&&d[0]==='3')d=(db.settings.country||'57')+d;return 'https://wa.me/'+d}
+
+/* ---------- Modal ---------- */
+function openModal(title,html,onSave,extra){
+  const dlg=document.getElementById('dlg');
+  dlg.innerHTML='<form><h3>'+title+'</h3>'+html+'<div class="acts">'+(extra||'')+'<button type="button" class="btn sec" id="mc">Cancelar</button><button class="btn">Guardar</button></div></form>';
+  dlg.querySelector('#mc').onclick=()=>dlg.close();
+  dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));if(onSave(o)!==false){dlg.close();render()}};
+  dlg.showModal();
+  return dlg;
+}
+const opts=(arr,sel)=>arr.map(a=>{const v=Array.isArray(a)?a[0]:a,t=Array.isArray(a)?a[1]:a;return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>'}).join('');
+
+/* ---------- Reservas ---------- */
+function resForm(r,pre){
+  const isNew=!r;r=r||Object.assign({status:'Confirmada',channel:'WhatsApp',guests:1,checkin:TODAY(),checkout:addDays(TODAY(),1),total:0},pre||{});
+  const rooms=db.rooms.map(x=>[x.id,x.name]);
+  const delBtn=isNew?'':'<button type="button" class="btn dan" id="del">Eliminar</button>';
+  const dlg=openModal(isNew?'Nueva reserva':'Editar reserva',
+   '<label>Nombre del huésped<input name="name" required value="'+esc(r.name)+'"></label>'+
+   '<div class="row2"><label>Teléfono / WhatsApp<input name="phone" value="'+esc(r.phone)+'"></label>'+
+   '<label>Canal<select name="channel">'+opts(CH,r.channel)+'</select></label></div>'+
+   '<div class="row2"><label>Habitación<select name="room">'+opts(rooms,r.room)+'</select></label>'+
+   '<label>Personas<input type="number" min="1" name="guests" value="'+r.guests+'"></label></div>'+
+   '<div class="row2"><label>Entrada<input type="date" name="checkin" required value="'+r.checkin+'"></label>'+
+   '<label>Salida<input type="date" name="checkout" required value="'+r.checkout+'"></label></div>'+
+   '<div class="row2"><label>Valor total<input type="number" min="0" name="total" value="'+r.total+'"></label>'+
+   '<label>Estado<select name="status">'+opts(ST,r.status)+'</select></label></div>'+
+   (isNew?'<label>Anticipo recibido (opcional)<input type="number" min="0" name="deposit" value="0"></label>':'')+
+   '<label>Notas<textarea name="notes" rows="2">'+esc(r.notes)+'</textarea></label>',
+   o=>{
+     if(o.checkout<=o.checkin){alert('La salida debe ser después de la entrada.');return false}
+     const clash=db.reservations.find(x=>x.id!==r.id&&active(x)&&o.status!=='Cancelada'&&x.room===o.room&&x.checkin<o.checkout&&o.checkin<x.checkout);
+     if(clash&&!confirm('⚠ Esa habitación ya está ocupada por '+clash.name+' ('+fdate(clash.checkin)+' → '+fdate(clash.checkout)+'). ¿Guardar de todas formas?'))return false;
+     const rec={id:r.id||uid(),name:o.name.trim(),phone:o.phone.trim(),channel:o.channel,room:o.room,guests:+o.guests||1,checkin:o.checkin,checkout:o.checkout,total:+o.total||0,status:o.status,notes:o.notes.trim()};
+     if(isNew){db.reservations.push(rec);if(+o.deposit>0)db.incomes.push({id:uid(),date:TODAY(),concept:'Anticipo – '+rec.name,category:'Hospedaje',method:'Efectivo',amount:+o.deposit,resId:rec.id})}
+     else Object.assign(r,rec);
+     save();
+   },delBtn);
+  const d=dlg.querySelector('#del');
+  if(d)d.onclick=()=>{if(confirm('¿Eliminar esta reserva? Los pagos registrados se conservarán en Ingresos.')){db.incomes.forEach(i=>{if(i.resId===r.id){i.resId=null;i.concept+=' (reserva eliminada)'}});db.reservations=db.reservations.filter(x=>x!==r);save();dlg.close();render()}};
+}
+function payForm(r){
+  const saldo=Math.max(0,r.total-paid(r));
+  openModal('Registrar pago – '+esc(r.name),
+   '<p style="margin-top:0;color:var(--mut)">Total '+money(r.total)+' · Pagado '+money(paid(r))+' · Saldo '+money(saldo)+'</p>'+
+   '<div class="row2"><label>Monto<input type="number" min="1" name="amount" required value="'+saldo+'"></label><label>Fecha<input type="date" name="date" value="'+TODAY()+'"></label></div>'+
+   '<label>Método<select name="method">'+opts(PAY)+'</select></label>',
+   o=>{db.incomes.push({id:uid(),date:o.date,concept:'Pago – '+r.name,category:'Hospedaje',method:o.method,amount:+o.amount,resId:r.id});save()});
+}
+function viewReservas(){
+  let list=db.reservations.slice();
+  const q=ui.q.toLowerCase();
+  if(q)list=list.filter(r=>(r.name+' '+r.phone+' '+roomName(r.room)).toLowerCase().includes(q));
+  if(ui.st==='activas')list=list.filter(r=>r.status!=='Finalizada'&&r.status!=='Cancelada');
+  else if(ui.st!=='todas')list=list.filter(r=>r.status===ui.st);
+  list.sort((a,b)=>a.checkin.localeCompare(b.checkin));
+  let h='<div class="bar"><button class="btn" onclick="resForm()">+ Nueva reserva</button><span class="sp"></span><input placeholder="Buscar nombre, teléfono…" value="'+esc(ui.q)+'" oninput="ui.q=this.value;render(true)" id="q"><select onchange="ui.st=this.value;render()">'+opts([['activas','Activas'],['todas','Todas']].concat(ST.map(s=>[s,s])),ui.st)+'</select></div>';
+  if(!list.length)return h+'<div class="card empty">No hay reservas para mostrar.</div>';
+  h+='<div class="card tw"><table><tr><th>Huésped</th><th>Habitación</th><th>Fechas</th><th>Canal</th><th>Estado</th><th class="r">Total</th><th class="r">Saldo</th><th></th></tr>';
+  for(const r of list){
+    const saldo=r.total-paid(r),wa=waLink(r.phone);
+    h+='<tr><td><b>'+esc(r.name)+'</b><br><small style="color:var(--mut)">'+esc(r.phone)+(r.notes?' · '+esc(r.notes):'')+'</small></td><td>'+esc(roomName(r.room))+'</td><td>'+fdate(r.checkin)+' → '+fdate(r.checkout)+'<br><small>'+nights(r.checkin,r.checkout)+' noche(s)</small></td><td>'+r.channel+'</td><td><span class="tag s-'+stc(r.status)+'">'+r.status+'</span></td><td class="r">'+money(r.total)+'</td><td class="r '+(saldo>0&&active(r)?'neg':'')+'">'+money(saldo)+'</td><td style="white-space:nowrap">'+
+     (saldo>0&&active(r)?'<button class="btn sm" onclick="payForm(byId(\''+r.id+'\'))">Pago</button> ':'')+
+     (wa?'<a class="btn sm sec" style="text-decoration:none" target="_blank" href="'+wa+'">WhatsApp</a> ':'')+
+     '<button class="btn sm sec" onclick="resForm(byId(\''+r.id+'\'))">Editar</button></td></tr>';
+  }
+  return h+'</table></div>';
+}
+const byId=id=>db.reservations.find(r=>r.id===id);
+
+/* ---------- Agenda (calendario por habitación) ---------- */
+function viewAgenda(){
+  const [y,m]=ui.month.split('-').map(Number),days=new Date(y,m,0).getDate(),t=TODAY();
+  let h=monthBar()+'<div class="card tw"><table class="tl"><tr><th class="rn">Habitación</th>';
+  for(let d=1;d<=days;d++){const s=ui.month+'-'+p2(d);h+='<th'+(s===t?' class="t"':'')+'>'+d+'</th>'}
+  h+='</tr>';
+  for(const rm of db.rooms){
+    h+='<tr><td class="rn">'+esc(rm.name)+'</td>';
+    for(let d=1;d<=days;d++){
+      const s=ui.month+'-'+p2(d);
+      const r=db.reservations.find(x=>active(x)&&x.room===rm.id&&x.checkin<=s&&s<x.checkout);
+      if(r){const first=r.checkin===s||d===1;
+        h+='<td class="c b-'+stc(r.status)+(s===t?' t':'')+'" title="'+esc(r.name+' · '+r.channel+' · '+fdate(r.checkin)+' → '+fdate(r.checkout))+'" onclick="resForm(byId(\''+r.id+'\'))">'+(first?'<span class="bt">'+esc(r.name.split(' ')[0])+'</span>':'')+'</td>'}
+      else h+='<td class="c'+(s===t?' t':'')+'" onclick="resForm(null,{room:\''+rm.id+'\',checkin:\''+s+'\',checkout:\''+addDays(s,1)+'\'})"></td>';
+    }
+    h+='</tr>';
+  }
+  h+='</table></div><div class="leg"><span><i class="b-Pendiente"></i>Pendiente</span><span><i class="b-Confirmada"></i>Confirmada</span><span><i class="b-Enc"></i>En casa</span><span><i class="b-Finalizada"></i>Finalizada</span></div><p style="color:var(--mut);font-size:13px">Toca un día vacío para crear una reserva allí, o una reserva para editarla. El día de salida queda libre para el siguiente huésped.</p>';
+  return h;
+}
+function monthBar(){return '<div class="bar"><button class="btn sec" onclick="ui.month=shiftMonth(ui.month,-1);render()">◀</button><b style="text-transform:capitalize;min-width:140px;text-align:center">'+monthLabel(ui.month)+'</b><button class="btn sec" onclick="ui.month=shiftMonth(ui.month,1);render()">▶</button><button class="btn sec" onclick="ui.month=iso(new Date()).slice(0,7);render()">Hoy</button></div>'}
+
+/* ---------- Ingresos / Gastos ---------- */
+function moneyForm(type,rec){
+  const isNew=!rec,cats=type==='inc'?CAT_IN:CAT_EX,r=rec||{date:TODAY(),concept:'',category:cats[0],method:'Efectivo',amount:''};
+  const arr=type==='inc'?db.incomes:db.expenses;
+  const dlg=openModal((isNew?'Nuevo ':'Editar ')+(type==='inc'?'ingreso':'gasto'),
+   '<div class="row2"><label>Fecha<input type="date" name="date" required value="'+r.date+'"></label><label>Monto<input type="number" min="1" name="amount" required value="'+r.amount+'"></label></div>'+
+   '<label>Concepto<input name="concept" required value="'+esc(r.concept)+'"></label>'+
+   '<div class="row2"><label>Categoría<select name="category">'+opts(cats,r.category)+'</select></label><label>Método<select name="method">'+opts(PAY,r.method)+'</select></label></div>',
+   o=>{const n={id:r.id||uid(),date:o.date,concept:o.concept.trim(),category:o.category,method:o.method,amount:+o.amount,resId:r.resId||null};
+     if(isNew)arr.push(n);else Object.assign(r,n);save()},
+   isNew?'':'<button type="button" class="btn dan" id="del">Eliminar</button>');
+  const d=dlg.querySelector('#del');
+  if(d)d.onclick=()=>{if(confirm('¿Eliminar este registro?')){const i=arr.indexOf(rec);arr.splice(i,1);save();dlg.close();render()}};
+}
+const findRec=(type,id)=>(type==='inc'?db.incomes:db.expenses).find(x=>x.id===id);
+function viewMoney(type){
+  const arr=type==='inc'?db.incomes:db.expenses,list=arr.filter(x=>x.date.startsWith(ui.month)).sort((a,b)=>b.date.localeCompare(a.date));
+  const tot=list.reduce((a,x)=>a+x.amount,0);
+  let h=monthBar()+'<div class="bar"><button class="btn" onclick="moneyForm(\''+type+'\')">+ '+(type==='inc'?'Nuevo ingreso':'Nuevo gasto')+'</button><span class="sp"></span><b>Total del mes: <span class="'+(type==='inc'?'pos':'neg')+'">'+money(tot)+'</span></b></div>';
+  if(!list.length)return h+'<div class="card empty">Sin registros en este mes.</div>';
+  h+='<div class="card tw"><table><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Método</th><th class="r">Monto</th><th></th></tr>';
+  for(const x of list)h+='<tr><td>'+fdate(x.date)+'</td><td>'+esc(x.concept)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.method)+'</td><td class="r">'+money(x.amount)+'</td><td><button class="btn sm sec" onclick="moneyForm(\''+type+'\',findRec(\''+type+'\',\''+x.id+'\'))">Editar</button></td></tr>';
+  return h+'</table></div>';
+}
+
+/* ---------- Resumen ---------- */
+function viewResumen(){
+  const t=TODAY(),inc=db.incomes.filter(x=>x.date.startsWith(ui.month)),exp=db.expenses.filter(x=>x.date.startsWith(ui.month));
+  const ti=inc.reduce((a,x)=>a+x.amount,0),te=exp.reduce((a,x)=>a+x.amount,0);
+  const act=db.reservations.filter(active);
+  const arr=act.filter(r=>r.checkin===t),dep=act.filter(r=>r.checkout===t),inh=act.filter(r=>r.checkin<=t&&t<r.checkout);
+  const occ=db.rooms.length?Math.round(100*new Set(inh.map(r=>r.room)).size/db.rooms.length):0;
+  const pend=act.filter(r=>r.status!=='Finalizada'||r.total>paid(r)).map(r=>({r,s:r.total-paid(r)})).filter(x=>x.s>0);
+  const next=act.filter(r=>r.checkin>t&&r.checkin<=addDays(t,7)).sort((a,b)=>a.checkin.localeCompare(b.checkin));
+  const li=r=>'<div style="padding:4px 0">'+esc(r.name)+' — '+esc(roomName(r.room))+' <small style="color:var(--mut)">('+r.channel+')</small></div>';
+  const cats=(list,col)=>{const m={};list.forEach(x=>m[x.category]=(m[x.category]||0)+x.amount);const mx=Math.max(1,...Object.values(m));
+    return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="cat"><span class="n">'+esc(k)+'</span><span class="v"><div style="width:'+(100*v/mx)+'%;background:'+col+'"></div></span><b>'+money(v)+'</b></div>').join('')||'<div class="empty">Sin datos</div>'};
+  const lb=db.settings.lastBackup,old=!lb||(Date.now()-new Date(lb))/864e5>7;
+  return (old?'<div class="warn">💾 '+(lb?'Tu último respaldo fue hace más de 7 días.':'Aún no has hecho un respaldo.')+' Ve a <a href="#" onclick="ui.tab=\'ajustes\';render();return false">Ajustes y respaldo</a> y descarga una copia.</div>':'')+
+   monthBar()+
+   '<div class="grid" style="margin-bottom:14px"><div class="kpi"><small>Ingresos del mes</small><b class="pos">'+money(ti)+'</b></div><div class="kpi"><small>Gastos del mes</small><b class="neg">'+money(te)+'</b></div><div class="kpi"><small>Balance</small><b class="'+(ti-te>=0?'pos':'neg')+'">'+money(ti-te)+'</b></div><div class="kpi"><small>Ocupación hoy</small><b>'+occ+'%</b> <small>('+inh.length+' de '+db.rooms.length+')</small></div></div>'+
+   '<div class="grid"><div class="card"><h2>Hoy</h2><b>Llegan ('+arr.length+')</b>'+(arr.map(li).join('')||'<div class="empty">—</div>')+'<b>Salen ('+dep.length+')</b>'+(dep.map(li).join('')||'<div class="empty">—</div>')+'</div>'+
+   '<div class="card"><h2>Próximos 7 días</h2>'+(next.map(r=>'<div style="padding:4px 0"><b>'+fdate(r.checkin)+'</b> · '+esc(r.name)+' — '+esc(roomName(r.room))+'</div>').join('')||'<div class="empty">Sin llegadas próximas</div>')+'</div>'+
+   '<div class="card"><h2>Saldos por cobrar</h2>'+(pend.map(x=>'<div style="padding:4px 0">'+esc(x.r.name)+' <b class="neg">'+money(x.s)+'</b></div>').join('')||'<div class="empty">Todo al día</div>')+'</div></div>'+
+   '<div class="grid"><div class="card"><h2>Ingresos por categoría</h2>'+cats(inc,'#1f8a4c')+'</div><div class="card"><h2>Gastos por categoría</h2>'+cats(exp,'#c0392b')+'</div></div>';
+}
+
+/* ---------- Ajustes ---------- */
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function backup(){db.settings.lastBackup=new Date().toISOString();save();download('respaldo-hotel-'+TODAY()+'.json',JSON.stringify(db,null,1),'application/json');render()}
+function restore(f){const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.rooms||!d.reservations)throw 0;if(!confirm('Esto reemplazará todos los datos actuales por los del respaldo. ¿Continuar?'))return;db=d;save();render()}catch(e){alert('El archivo no es un respaldo válido.')}};rd.readAsText(f)}
+function csv(name,rows){download(name,'\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+function exportCSV(w){
+  if(w==='res')csv('reservas.csv',[['Huésped','Teléfono','Habitación','Canal','Entrada','Salida','Estado','Total','Pagado','Notas']].concat(db.reservations.map(r=>[r.name,r.phone,roomName(r.room),r.channel,r.checkin,r.checkout,r.status,r.total,paid(r),r.notes])));
+  else{const a=w==='inc'?db.incomes:db.expenses;csv((w==='inc'?'ingresos':'gastos')+'.csv',[['Fecha','Concepto','Categoría','Método','Monto']].concat(a.map(x=>[x.date,x.concept,x.category,x.method,x.amount])))}
+}
+function viewAjustes(){
+  const lb=db.settings.lastBackup;
+  return '<div class="card"><h2>Datos del hotel</h2><div class="row2"><label>Nombre<input value="'+esc(db.settings.hotel)+'" onchange="db.settings.hotel=this.value;save();head()"></label><label>Moneda (código)<input value="'+esc(db.settings.currency)+'" maxlength="3" onchange="db.settings.currency=this.value.toUpperCase();save();render()"></label></div><label>Código de país para WhatsApp (Colombia = 57)<input value="'+esc(db.settings.country)+'" onchange="db.settings.country=this.value.replace(/\\D/g,\'\');save()"></label></div>'+
+   '<div class="card"><h2>Habitaciones</h2>'+db.rooms.map(r=>'<div class="bar"><input value="'+esc(r.name)+'" onchange="renameRoom(\''+r.id+'\',this.value)"><button class="btn sm dan" onclick="delRoom(\''+r.id+'\')">Quitar</button></div>').join('')+'<button class="btn sec" onclick="db.rooms.push({id:uid(),name:\'Habitación \'+(db.rooms.length+1)});save();render()">+ Añadir habitación</button></div>'+
+   '<div class="card"><h2>Respaldo de tus datos</h2><p style="margin-top:0">Tus datos se guardan <b>solo en este navegador de este dispositivo</b>. Si borras los datos del navegador o cambias de equipo, se pierden: descarga un respaldo con frecuencia.</p><p>Último respaldo: <b>'+(lb?new Date(lb).toLocaleString('es-CO'):'nunca')+'</b></p><div class="bar"><button class="btn" onclick="backup()">⬇ Descargar respaldo</button><label class="btn sec" style="margin:0;cursor:pointer">⬆ Restaurar respaldo<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label></div>'+
+   '<div class="bar"><span style="color:var(--mut)">Exportar a Excel (CSV):</span><button class="btn sec sm" onclick="exportCSV(\'res\')">Reservas</button><button class="btn sec sm" onclick="exportCSV(\'inc\')">Ingresos</button><button class="btn sec sm" onclick="exportCSV(\'exp\')">Gastos</button></div></div>'+
+   '<div class="card"><h2>Borrar todo</h2><button class="btn dan" onclick="if(confirm(\'¿Borrar TODOS los datos? Esta acción no se puede deshacer.\')&&confirm(\'¿Seguro? Se perderán reservas, ingresos y gastos.\')){localStorage.removeItem(KEY);db=load();render()}">Borrar todos los datos</button></div>';
+}
+function renameRoom(id,v){const r=db.rooms.find(x=>x.id===id);if(r&&v.trim()){r.name=v.trim();save()}}
+function delRoom(id){if(db.reservations.some(r=>r.room===id)){alert('Esa habitación tiene reservas. Cámbialas de habitación o elimínalas primero.');return}if(db.rooms.length<=1){alert('Debe quedar al menos una habitación.');return}db.rooms=db.rooms.filter(r=>r.id!==id);save();render()}
+
+/* ---------- Render ---------- */
+function head(){document.getElementById('title').textContent='🏨 '+(db.settings.hotel||'Control del Hotel');document.title=db.settings.hotel+' – Control'}
+function render(keepFocus){
+  head();
+  document.getElementById('today').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('nav').innerHTML=TABS.map(([k,l])=>'<button class="'+(ui.tab===k?'on':'')+'" onclick="ui.tab=\''+k+'\';render()">'+l+'</button>').join('');
+  const v={resumen:viewResumen,agenda:viewAgenda,reservas:viewReservas,ingresos:()=>viewMoney('inc'),gastos:()=>viewMoney('exp'),ajustes:viewAjustes}[ui.tab]();
+  document.getElementById('main').innerHTML=v;
+  if(keepFocus){const q=document.getElementById('q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+}
+render();
+</script>
+</body>
+</html>
